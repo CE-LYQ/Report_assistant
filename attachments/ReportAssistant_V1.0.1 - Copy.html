@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Century Vessel Report Assistant (Web)</title>
+    <style>
+        /* ===== 统一设计参数（集中管理同类设定）===== */
+        :root {
+            --color-primary: #2196F3;
+            --color-primary-dark: #1976D2;
+            --color-success: #4CAF50;
+            --color-danger: #d32f2f;
+            --color-text: #333;
+            --color-text-muted: #666;
+            --color-border: #ccc;
+            --color-bg: #f4f4f9;
+
+            --global-bg: #eef7ff;
+            --global-border: #bce0fd;
+            --global-label: #0056b3;
+
+            --tab-bg: #e0e0e0;
+            --tab-text: #555;
+
+            --label-width: 160px;
+            --std-width: 380px;
+            --gap: 8px;
+            --input-padding: 6px 10px;
+            --radius: 4px;
+        }
+
+        /* ===== 基础布局 ===== */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--color-bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: #fff;
+            padding: 25px 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            width: 750px;
+            box-sizing: border-box;
+        }
+        h2 {
+            text-align: center;
+            color: var(--color-text);
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: right;
+            color: var(--color-text-muted);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* ===== 全局公共数据区 ===== */
+        .global-section {
+            background-color: var(--global-bg);
+            border: 1px solid var(--global-border);
+            padding: 15px 20px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            width: 100%;
+        }
+        .global-section .form-group label {
+            width: auto;
+            white-space: nowrap;
+            color: var(--global-label);
+            margin-right: var(--gap);
+        }
+        .global-section input { border-color: var(--global-border); }
+        #global_vessel { width: 140px; }
+        #global_mmm_type { width: 80px; }
+
+        /* ===== 标签页 ===== */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--color-border);
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 8px 15px;
+            cursor: pointer;
+            background: var(--tab-bg);
+            margin-right: var(--gap);
+            border-radius: 5px 5px 0 0;
+            font-weight: bold;
+            color: var(--tab-text);
+            font-size: 14px;
+        }
+        .tab.active { background: var(--color-success); color: #fff; }
+
+        /* ===== 表单区块 ===== */
+        .form-section { display: none; }
+        .form-section.active {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        /* ===== 表单行（统一 label / input / select / textarea）===== */
+        .form-group,
+        .fuel-group {
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+        .form-group label,
+        .fuel-group label {
+            width: var(--label-width);
+            font-size: 13px;
+            color: var(--color-text);
+            font-weight: bold;
+            flex-shrink: 0;
+            line-height: 1.2;
+            padding-right: 5px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea,
+        .global-section input,
+        .fuel-inputs input {
+            padding: var(--input-padding);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            font-size: 14px;
+            box-sizing: border-box;
+            min-width: 0;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea { flex: 1; }
+
+        /* 隐藏数字输入框上下箭头 */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        /* 统一标准行宽度 */
+        .std-width { max-width: var(--std-width); }
+
+        /* 日期时间 / 经纬度组合 */
+        .coord-group {
+            display: flex;
+            gap: var(--gap);
+            flex: 1;
+            max-width: var(--std-width);
+        }
+        .coord-group input { flex: 1; }
+        .coord-group select { width: 60px; flex: none; }
+
+        /* ===== 燃料行（统一表头 + 双列布局）===== */
+        .fuel-header {
+            display: flex;
+            margin-top: 10px;
+            margin-bottom: -5px;
+        }
+       .fuel-header label {
+            width: var(--label-width);   /* 160px，与 .fuel-group label 同宽 */
+            padding-right: 5px;          /* 与标签的右内边距一致，精确对齐 */
+            flex-shrink: 0;
+}
+        .fuel-header .titles {
+           display: flex;
+           flex: 1;
+            gap: 5px;
+            max-width: 280px; 
+          
+        }
+        .fuel-header .titles div {
+            flex: 1;
+            text-align: center;
+            font-weight: bold;
+            color: var(--color-text);
+            font-size: 13px;
+        }
+        .fuel-header .titles div:last-child { flex: 1.1; }
+
+        .fuel-inputs {
+            display: flex;
+            align-items: center;
+            gap: var(--gap);
+            flex: 1;
+            max-width: var(--std-width);
+        }
+        .fuel-inputs input { flex: 1; width: 100%; text-align: center; }
+        .fuel-inputs span {
+            font-size: 14px;
+            color: var(--color-text-muted);
+            font-weight: bold;
+        }
+
+        /* ===== 底部操作栏 ===== */
+        .action-bar {
+            margin-top: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        .action-bar label { font-weight: bold; margin-right: 10px; }
+        .action-bar input {
+            padding: 8px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            width: 300px;
+        }
+        .btn-generate {
+            background-color: var(--color-primary);
+            color: #fff;
+            border: none;
+            padding: 10px 25px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-generate:hover { background-color: var(--color-primary-dark); }
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            color: var(--color-success);
+            font-weight: bold;
+            min-height: 20px;
+        }
+        .error-msg { color: var(--color-danger) !important; }
+
+        /* ===== 说明页专属 ===== */
+        .manual-textarea {
+            width: 100%;
+            height: 550px;
+            padding: 15px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--color-text);
+            background-color: #fafafa;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            resize: none;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Century Vessel Report Assistant</h2>
+    <div class="subtitle">Ver:V1.0.1</div>
+
+    <!-- 全局公共数据区 -->
+    <div class="global-section">
+        <div class="form-group">
+            <label>VESSEL(CODE):</label>
+            <input type="text" id="global_vessel" list="vesselList" placeholder="Select or type..." value="">
+            <datalist id="vesselList">
+                <option value="ZO"></option>
+                <option value="NI"></option>
+                <option value="GR"></option>
+            </datalist>
+        </div>
+        <div class="form-group">
+            <label>MMM (Type):</label>
+            <input type="text" id="global_mmm_type" value="M09">
+        </div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('M09')">M09 Noon</div>
+        <div class="tab" onclick="switchTab('M07')">M07 SOP</div>
+        <div class="tab" onclick="switchTab('M05')">M05 InPORT</div>
+        <div class="tab" onclick="switchTab('M03')">M03 EOP</div>
+        <div class="tab" onclick="switchTab('MANUAL')">Manual</div>
+    </div>
+
+    <!-- ================= M09 Noon 表单 ================= -->
+    <div id="form-M09" class="form-section active">
+        <div class="form-group">
+            <label>UTC Date/Time:</label>
+            <div class="coord-group">
+                <input type="date" id="M09_utc_date">
+                <input type="time" id="M09_utc_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>ETA Date/Time:</label>
+            <div class="coord-group">
+                <input type="date" id="M09_eta_date">
+                <input type="time" id="M09_eta_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>LAT:</label>
+            <div class="coord-group">
+                <input type="number" id="M09_lat_deg" placeholder="Deg" value="0">
+                <input type="text" id="M09_lat_min" placeholder="Min" value="0">
+                <select id="M09_lat_dir">
+                    <option value="N">N</option>
+                    <option value="S">S</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>LONG:</label>
+            <div class="coord-group">
+                <input type="number" id="M09_long_deg" placeholder="Deg" value="0">
+                <input type="text" id="M09_long_min" placeholder="Min" value="0">
+                <select id="M09_long_dir">
+                    <option value="E">E</option>
+                    <option value="W">W</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group"><label>AS / AR:</label><input type="text" id="M09_as_ar" value="0 / 0" class="std-width"></div>
+        <div class="form-group"><label>T COURSE:</label><input type="number" id="M09_course" value="0" class="std-width"></div>
+        <div class="form-group"><label>WD / WF / SSC:</label><input type="text" id="M09_wd_wf_ssc" value="0 / 0 / 0" class="std-width"></div>
+        <div class="form-group"><label>DTG:</label><input type="number" id="M09_dtg" value="0" class="std-width"></div>
+        <div class="form-group"><label>DEST:</label><input type="text" id="M09_dest" value="SINGAPORE" class="std-width"></div>
+
+        <!-- 燃料统一表头 -->
+        <div class="fuel-header">
+            <label></label>
+            <div class="titles"><div style="text-align: right;">ROB</div><div style="text-align: right;">CON</div></div>
+        </div>
+        <!-- 燃料列表 -->
+        <div class="fuel-group"><label>HSFO:</label><div class="fuel-inputs"><input type="text" id="M09_hsfo_rob" value="0"><span>/</span><input type="text" id="M09_hsfo_con" value="0"></div></div>
+        <div class="fuel-group"><label>VLSFO:</label><div class="fuel-inputs"><input type="text" id="M09_vlsfo_rob" value="0"><span>/</span><input type="text" id="M09_vlsfo_con" value="0"></div></div>
+        <div class="fuel-group"><label>ULSMGO:</label><div class="fuel-inputs"><input type="text" id="M09_ulsmgo_rob" value="0"><span>/</span><input type="text" id="M09_ulsmgo_con" value="0"></div></div>
+        <div class="fuel-group"><label>FW:</label><div class="fuel-inputs"><input type="text" id="M09_fw_rob" value="0"><span>/</span><input type="text" id="M09_fw_con" value="0"></div></div>
+        <div class="fuel-group"><label>ME/CYL HS:</label><div class="fuel-inputs"><input type="text" id="M09_cyl_hs_rob" value="0"><span>/</span><input type="text" id="M09_cyl_hs_con" value="0"></div></div>
+        <div class="fuel-group"><label>ME/CYL LS:</label><div class="fuel-inputs"><input type="text" id="M09_cyl_ls_rob" value="0"><span>/</span><input type="text" id="M09_cyl_ls_con" value="0"></div></div>
+        <div class="fuel-group"><label>ME/LO:</label><div class="fuel-inputs"><input type="text" id="M09_me_lo_rob" value="0"><span>/</span><input type="text" id="M09_me_lo_con" value="0"></div></div>
+        <div class="fuel-group"><label>GE/LO:</label><div class="fuel-inputs"><input type="text" id="M09_ge_lo_rob" value="0"><span>/</span><input type="text" id="M09_ge_lo_con" value="0"></div></div>
+
+        <div class="form-group"><label>Remark:</label><input type="text" id="M09_remark" value="NIL" class="std-width"></div>
+    </div>
+
+    <!-- ================= M07 SOP 表单 ================= -->
+    <div id="form-M07" class="form-section">
+        <div class="form-group"><label>LEFT:</label><input type="text" id="M07_left" value="BERTH" class="std-width"></div>
+        <div class="form-group"><label>LOC:</label><input type="text" id="M07_loc" value="SGSIN" class="std-width"></div>
+        <div class="form-group">
+            <label>DATE TIME LT (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M07_date">
+                <input type="time" id="M07_time">
+            </div>
+        </div>
+        <div class="form-group"><label>MANOUEVRING:</label><input type="text" id="M07_man" value="0" class="std-width"></div>
+        <div class="form-group"><label>TOTAL SHORE DELAY:</label><input type="text" id="M07_delay" value="NIL" class="std-width"></div>
+        <div class="form-group">
+            <label>SOP (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M07_sop_date">
+                <input type="time" id="M07_sop_time">
+            </div>
+        </div>
+        <div class="form-group"><label>DEST:</label><input type="text" id="M07_dest" value="SINGAPORE" class="std-width"></div>
+        <div class="form-group">
+            <label>ETA (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M07_eta_date">
+                <input type="time" id="M07_eta_time">
+            </div>
+        </div>
+        <div class="form-group"><label>DEP DRAFT (F/A):</label><input type="text" id="M07_draft" value="0 / 0" class="std-width"></div>
+
+        <!-- 燃料统一表头 -->
+        <div class="fuel-header">
+            <label></label>
+            <div class="titles"><div style="text-align: right;">ROB</div><div style="text-align: right;">LIFTED</div></div>
+        </div>
+        <!-- 燃料列表 -->
+        <div class="fuel-group"><label>HSFO:</label><div class="fuel-inputs"><input type="text" id="M07_hsfo_rob" value="0"><span>/</span><input type="text" id="M07_hsfo_lifted" value="0"></div></div>
+        <div class="fuel-group"><label>VLSFO:</label><div class="fuel-inputs"><input type="text" id="M07_vlsfo_rob" value="0"><span>/</span><input type="text" id="M07_vlsfo_lifted" value="0"></div></div>
+        <div class="fuel-group"><label>ULSMGO:</label><div class="fuel-inputs"><input type="text" id="M07_ulsmgo_rob" value="0"><span>/</span><input type="text" id="M07_ulsmgo_lifted" value="0"></div></div>
+        <div class="fuel-group"><label>FW:</label><div class="fuel-inputs"><input type="text" id="M07_fw_rob" value="0"><span>/</span><input type="text" id="M07_fw_lifted" value="0"></div></div>
+
+        <div class="form-group"><label>SHORE FIGURE:</label><input type="text" id="M07_shore" value="0" class="std-width"></div>
+        <div class="form-group"><label>SHIP FIGURE:</label><input type="text" id="M07_ship" value="0" class="std-width"></div>
+        <div class="form-group"><label>BOL:</label><input type="text" id="M07_bol" value="0" class="std-width"></div>
+        <div class="form-group"><label>Remark:</label><input type="text" id="M07_remark" value="NIL" class="std-width"></div>
+    </div>
+
+    <!-- ================= M05 InPORT 表单 ================= -->
+    <div id="form-M05" class="form-section">
+        <div class="form-group"><label>LOC:</label><input type="text" id="M05_loc" value="SGSIN" class="std-width"></div>
+        <div class="form-group">
+            <label>DATE TIME LT (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M05_date_date">
+                <input type="time" id="M05_date_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>ARVD (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M05_arvd_date">
+                <input type="time" id="M05_arvd_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>BERTHED/ETB (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M05_berth_date">
+                <input type="time" id="M05_berth_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>COMM LOAD/DIS (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M05_comm_date">
+                <input type="time" id="M05_comm_time">
+            </div>
+        </div>
+        <div class="form-group"><label>LOAD/DIS TIME LAST:</label><input type="text" id="M05_time_last" value="0 / 0" class="std-width"></div>
+        <div class="form-group"><label>TTL CGO LOAD/DIS:</label><input type="text" id="M05_ttl_cgo" value="0" class="std-width"></div>
+        <div class="form-group"><label>GANGS:</label><input type="text" id="M05_gangs" value="0" class="std-width"></div>
+        <div class="form-group"><label>RAINS/STOPPAGE:</label><input type="text" id="M05_rains" value="NONE" class="std-width"></div>
+        <div class="form-group"><label>WEATHER/FORECAST:</label><input type="text" id="M05_weather" value="SUNNY/SUNNY" class="std-width"></div>
+
+        <!-- Cargo Details -->
+        <div class="form-group">
+            <label>Cargo Details:</label>
+            <textarea id="M05_cargo_details" class="std-width" style="height:210px; font-family:monospace;">(TOT/LOAD-DIS/REMAINED)
+1: 0 / 0 / 0
+2: 0 / 0 / 0
+3: 0 / 0 / 0
+4: 0 / 0 / 0
+5: 0 / 0 / 0
+6: 0 / 0 / 0
+7: 0 / 0 / 0
+8: 0 / 0 / 0
+9: 0 / 0 / 0
+TOT: 0 / 0 / 0</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>ETC (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M05_etc_date">
+                <input type="time" id="M05_etc_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>ETD (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M05_etd_date">
+                <input type="time" id="M05_etd_time">
+            </div>
+        </div>
+
+        <!-- 燃料统一表头 -->
+        <div class="fuel-header">
+            <label></label>
+            <div class="titles"><div>ROB</div><div>CON</div></div>
+        </div>
+        <!-- 燃料列表 -->
+        <div class="fuel-group"><label>HSFO:</label><div class="fuel-inputs"><input type="text" id="M05_hsfo_rob" value="0"><span>/</span><input type="text" id="M05_hsfo_con" value="0"></div></div>
+        <div class="fuel-group"><label>VLSFO:</label><div class="fuel-inputs"><input type="text" id="M05_vlsfo_rob" value="0"><span>/</span><input type="text" id="M05_vlsfo_con" value="0"></div></div>
+        <div class="fuel-group"><label>ULSMGO:</label><div class="fuel-inputs"><input type="text" id="M05_ulsmgo_rob" value="0"><span>/</span><input type="text" id="M05_ulsmgo_con" value="0"></div></div>
+        <div class="fuel-group"><label>FW:</label><div class="fuel-inputs"><input type="text" id="M05_fw_rob" value="0"><span>/</span><input type="text" id="M05_fw_con" value="0"></div></div>
+        <div class="fuel-group"><label>ME/CYL HS:</label><div class="fuel-inputs"><input type="text" id="M05_cyl_hs_rob" value="0"><span>/</span><input type="text" id="M05_cyl_hs_con" value="0"></div></div>
+        <div class="fuel-group"><label>ME/CYL LS:</label><div class="fuel-inputs"><input type="text" id="M05_cyl_ls_rob" value="0"><span>/</span><input type="text" id="M05_cyl_ls_con" value="0"></div></div>
+        <div class="fuel-group"><label>ME/LO:</label><div class="fuel-inputs"><input type="text" id="M05_me_lo_rob" value="0"><span>/</span><input type="text" id="M05_me_lo_con" value="0"></div></div>
+        <div class="fuel-group"><label>GE/LO:</label><div class="fuel-inputs"><input type="text" id="M05_ge_lo_rob" value="0"><span>/</span><input type="text" id="M05_ge_lo_con" value="0"></div></div>
+
+        <div class="form-group"><label>Remark:</label><input type="text" id="M05_remark" value="NIL" class="std-width"></div>
+    </div>
+
+    <!-- ================= M03 EOP 表单 ================= -->
+    <div id="form-M03" class="form-section">
+        <div class="form-group"><label>LOC:</label><input type="text" id="M03_loc" value="SGSIN" class="std-width"></div>
+        <div class="form-group">
+            <label>EOP DATE TIME LT (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M03_eop_date_date">
+                <input type="time" id="M03_eop_date_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>DRIF./ANCH. DATE TIME LT (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M03_drif_date_date">
+                <input type="time" id="M03_drif_date_time">
+            </div>
+        </div>
+        <div class="form-group"><label>ESTIMATE SHORE DELAY:</label><input type="text" id="M03_shore_delay" value="NIL" class="std-width"></div>
+        <div class="form-group"><label>SHIP DELAY:</label><input type="text" id="M03_ship_delay" value="NIL" class="std-width"></div>
+        <div class="form-group">
+            <label>ETB (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M03_etb_date">
+                <input type="time" id="M03_etb_time">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>ETC (Date/Time):</label>
+            <div class="coord-group">
+                <input type="date" id="M03_etc_date">
+                <input type="time" id="M03_etc_time">
+            </div>
+        </div>
+
+        <div class="form-group"><label>HSFO (ROB):</label><input type="text" id="M03_hsfo" value="0" class="std-width"></div>
+        <div class="form-group"><label>VLSFO (ROB):</label><input type="text" id="M03_vlsfo" value="0" class="std-width"></div>
+        <div class="form-group"><label>ULSMGO (ROB):</label><input type="text" id="M03_ulsmgo" value="0" class="std-width"></div>
+        <div class="form-group"><label>FW (ROB):</label><input type="text" id="M03_fw" value="0" class="std-width"></div>
+        <div class="form-group"><label>ME/CYL HS (ROB):</label><input type="text" id="M03_cyl_hs" value="0" class="std-width"></div>
+        <div class="form-group"><label>ME/CYL LS (ROB):</label><input type="text" id="M03_cyl_ls" value="0" class="std-width"></div>
+        <div class="form-group"><label>ME/LO (ROB):</label><input type="text" id="M03_me_lo" value="0" class="std-width"></div>
+        <div class="form-group"><label>GE/LO (ROB):</label><input type="text" id="M03_ge_lo" value="0" class="std-width"></div>
+        <div class="form-group"><label>Remark:</label><input type="text" id="M03_remark" value="NIL" class="std-width"></div>
+    </div>
+
+    <!-- ================= Manual 表单 ================= -->
+    <div id="form-MANUAL" class="form-section">
+        <textarea id="manual_text" class="manual-textarea" readonly>
+=========================================
+Century Vessel Report Assistant Manual
+=========================================
+Ver:V1.0.1
+1. Introduction
+This tool is designed for automated generation of vessel reports. It does not rely on other templates. You can directly fill in the data on the web page to generate formatted report text, which automatically triggers your system's default email client (e.g., Outlook, Foxmail).
+
+2. Core Features
+- Multiple Report Types: Supports M09 Noon, M07 SOP, M05 InPORT, and M03 EOP reports.
+- Smart Formatting: Automatically pads latitude/longitude formats (e.g., 004°15.0 N) and time formats.
+- Auto Copy: After generating, the report text is automatically copied to your clipboard.
+
+3. Operation Guide
+- Step 1: In the top blue section, select or enter the VESSEL (CODE).
+- Step 2: Click on the corresponding tab above (e.g., M09 Noon) to switch to the desired report form.
+- Step 3: Fill in or modify the data according to the form prompts (e.g., time, coordinates, fuel amounts).
+- Step 4: If you need to CC someone, enter their email address in the "CC Email" box at the bottom.
+- Step 5: Click the "Generate & Draft Email" button in the bottom right corner.
+- Step 6: The system will automatically open your email client with the recipient, subject, and body pre-filled. Check the details and click Send.
+
+4. Data Validation
+- If the "VESSEL(CODE)" field is left blank, a red error message will appear at the bottom when you click Generate.
+- On the M09 page, latitude must not exceed 90, and longitude must not exceed 180.
+
+5. Notes
+- Ensure you have a local email client (like Microsoft Outlook) installed; otherwise, the email window will not open.
+- The Date/Time pickers can be clicked and selected directly; manual text input is not required.
+
+Powered by Technical@century.com.sg
+13-Dec-2026
+        </textarea>
+    </div>
+
+    <div class="action-bar">
+        <div>
+            <label>CC Email:</label>
+            <input type="text" id="ccEmail" placeholder="Optional CC email">
+        </div>
+        <button class="btn-generate" onclick="generateCurrentReport()">Generate &amp; Draft Email</button>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+</div>
+
+<script>
+    /* ===== 公共配置 ===== */
+    const RECIPIENT = 'management@century.com.sg';
+    let currentTab = 'M09';
+
+    // 需要默认填入当前日期时间的控件前缀（按页签归类，统一初始化）
+    const DATETIME_PREFIXES = [
+        'M09_utc', 'M09_eta',
+        'M07_date', 'M07_sop', 'M07_eta',
+        'M05_date', 'M05_arvd', 'M05_berth', 'M05_comm', 'M05_etc', 'M05_etd',
+        'M03_eop_date', 'M03_drif_date', 'M03_etb', 'M03_etc'
+    ];
+
+    // 燃料 id 中缀 -> 输出标签
+    const FUEL_LABELS = {
+        hsfo: 'HSFO', vlsfo: 'VLSFO', ulsmgo: 'ULSMGO', fw: 'FW',
+        cyl_hs: 'ME/CYL HS', cyl_ls: 'ME/CYL LS', me_lo: 'ME/LO', ge_lo: 'GE/LO'
+    };
+    // 各页签涉及的燃料中缀（CON 类 8 项 / LIFTED 类 4 项）
+    const FUEL_ROWS = {
+        con: ['hsfo', 'vlsfo', 'ulsmgo', 'fw', 'cyl_hs', 'cyl_ls', 'me_lo', 'ge_lo'],
+        lifted: ['hsfo', 'vlsfo', 'ulsmgo', 'fw']
+    };
+
+    /* ===== 工具函数 ===== */
+    const $ = (id) => document.getElementById(id);
+    // 取值，空则填 "0"
+    function getVal(id) {
+        const v = $(id).value.trim();
+        return v === '' ? '0' : v;
+    }
+    // 取日期 + 时间组合
+    function getDT(dateId, timeId) {
+        return `${$(dateId).value} ${$(timeId).value}`;
+    }
+    // 统一显示状态 / 错误信息
+    function showMsg(msg, isError = false) {
+        const el = $('statusMsg');
+        el.innerText = msg;
+        el.className = isError ? 'status error-msg' : 'status';
+        setTimeout(() => { el.innerText = ''; el.className = 'status'; }, 4000);
+    }
+
+    /* ===== 初始化默认日期与时间 ===== */
+    window.onload = function () {
+        const today = new Date().toISOString().split('T')[0];
+        const now = new Date();
+        const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        DATETIME_PREFIXES.forEach(prefix => {
+            $(prefix + '_date').value = today;
+            $(prefix + '_time').value = timeStr;
+        });
+    };
+
+    /* ===== 切换标签页（同步 MMM Type）===== */
+    function switchTab(tabId) {
+        currentTab = tabId;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+        document.querySelector(`.tab[onclick="switchTab('${tabId}')"]`).classList.add('active');
+        $('form-' + tabId).classList.add('active');
+        $('global_mmm_type').value = (tabId === 'MANUAL') ? '' : tabId;
+    }
+
+    /* ===== 燃料行文本生成（ROB / 第二列）===== */
+    function fuelLines(prefix, keys, second) {
+        return keys.map(k =>
+            `${FUEL_LABELS[k]} (ROB / ${second}): ${getVal(prefix + '_' + k + '_rob')} /${getVal(prefix + '_' + k + '_' + second)}`
+        ).join('\n');
+    }
+/* ===== CRC-32 校验表（反转多项式 0xEDB88320，与 zlib.crc32 完全一致）===== */
+const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++)
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+    }
+    return t;
+})();
+
+/* ===== CRC-32 校验值生成（IEEE 802.3，与 zlib 一致）===== */
+function crc32(str) {
+    const bytes = new TextEncoder().encode(str);
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++)
+        crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).toUpperCase().padStart(8, '0');
+}
+
+/* ===== 计算前规范化：消除换行符(\n / \r\n)、行首行尾空白、空行差异 =====
+   邮件经 mailto / 邮件客户端传输后，换行可能被改写为 CRLF、行尾空白被增删，
+   导致接收方重算的字节流与生成时不一致。校验前先按行去空白、去空行、LF 连接，
+   接收方用同样规则重算即可稳定对齐。 */
+function normalizeForCRC(text) {
+    return text.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0).join('\n');
+}
+
+    /* ===== 主生成逻辑 ===== */
+    function generateCurrentReport() {
+        if (currentTab === 'MANUAL') {
+            showMsg('This is the manual page. No email will be generated.', true);
+            return;
+        }
+
+        // 1. 数据校验
+        const globalVessel = $('global_vessel').value.trim();
+        if (!globalVessel) {
+            showMsg('Error: VESSEL(CODE) cannot be empty!', true);
+            return;
+        }
+        if (currentTab === 'M09') {
+            const latDeg = parseFloat($('M09_lat_deg').value);
+            const longDeg = parseFloat($('M09_long_deg').value);
+            if (isNaN(latDeg) || latDeg < 0 || latDeg > 90) {
+                showMsg('Error: LAT Degree must be between 0 and 90!', true);
+                return;
+            }
+            if (isNaN(longDeg) || longDeg < 0 || longDeg > 180) {
+                showMsg('Error: LONG Degree must be between 0 and 180!', true);
+                return;
+            }
+        }
+
+        const globalMmmType = getVal('global_mmm_type');
+        const subject = `${globalVessel} / ${globalMmmType} / REPORT`;
+
+        // 2. 正文组装
+        const header = `MMM ${globalVessel} ${globalMmmType}`;
+        let bodyText = '';
+
+        if (currentTab === 'M09') {
+            const lat = `${getVal('M09_lat_deg').padStart(2, '0')}°${getVal('M09_lat_min').padStart(3, '0')} ${getVal('M09_lat_dir')}`;
+            const long = `${getVal('M09_long_deg').padStart(3, '0')}°${getVal('M09_long_min').padStart(3, '0')} ${getVal('M09_long_dir')}`;
+            bodyText = `${header}
+UTC: ${getDT('M09_utc_date', 'M09_utc_time')}
+LAT: ${lat}
+LONG: ${long}
+AS / AR: ${getVal('M09_as_ar')}
+T COURSE: ${getVal('M09_course').padStart(3, '0')}
+WD / WF / SSC: ${getVal('M09_wd_wf_ssc')}
+DTG: ${getVal('M09_dtg')}
+DEST: ${getVal('M09_dest')}
+ETA: ${getDT('M09_eta_date', 'M09_eta_time')}
+${fuelLines('M09', FUEL_ROWS.con, 'con')}
+REMARK: ${getVal('M09_remark')}`;
+
+        } else if (currentTab === 'M07') {
+            bodyText = `${header}
+LEFT: ${getVal('M07_left')}
+DATE TIME LT: ${getDT('M07_date', 'M07_time')}
+LOC: ${getVal('M07_loc')}
+MANOUEVRING: ${getVal('M07_man')}
+TOTAL SHORE DELAY: ${getVal('M07_delay')}
+SOP: ${getDT('M07_sop_date', 'M07_sop_time')}
+DEST: ${getVal('M07_dest')}
+ETA: ${getDT('M07_eta_date', 'M07_eta_time')}
+DEP DRAFT (F/A): ${getVal('M07_draft')}
+${fuelLines('M07', FUEL_ROWS.lifted, 'lifted')}
+SHORE FIGURE: ${getVal('M07_shore')}
+SHIP FIGURE: ${getVal('M07_ship')}
+BOL: ${getVal('M07_bol')}
+REMARK: ${getVal('M07_remark')}`;
+
+        } else if (currentTab === 'M05') {
+            const cargoDetails = getVal('M05_cargo_details').split('\n').map(l => l.trim()).join('\r\n');
+            bodyText = `${header}
+LOC: ${getVal('M05_loc')}
+DATE TIME LT: ${getDT('M05_date_date', 'M05_date_time')}
+ARVD: ${getDT('M05_arvd_date', 'M05_arvd_time')}
+BERTHED/ETB: ${getDT('M05_berth_date', 'M05_berth_time')}
+COMM LOAD/DIS: ${getDT('M05_comm_date', 'M05_comm_time')}
+LOAD/DIS TIME LAST: ${getVal('M05_time_last')}
+TTL CGO LOAD/DIS: ${getVal('M05_ttl_cgo')}
+GANGS: ${getVal('M05_gangs')}
+RAINS/STOPPAGE/INCIDENT: ${getVal('M05_rains')}
+WEATHER/FORECAST: ${getVal('M05_weather')}
+${cargoDetails}
+ETC: ${getDT('M05_etc_date', 'M05_etc_time')}
+ETD: ${getDT('M05_etd_date', 'M05_etd_time')}
+${fuelLines('M05', FUEL_ROWS.con, 'con')}
+REMARK: ${getVal('M05_remark')}`;
+
+        } else if (currentTab === 'M03') {
+            const robLines = FUEL_ROWS.con.map(k => `${FUEL_LABELS[k]} (ROB): ${getVal('M03_' + k)}`).join('\n');
+            bodyText = `${header}
+LOC: ${getVal('M03_loc')}
+EOP DATE TIME LT: ${getDT('M03_eop_date_date', 'M03_eop_date_time')}
+DRIF./ANCH. DATE TIME LT: ${getDT('M03_drif_date_date', 'M03_drif_date_time')}
+ESTIMATE SHORE DELAY: ${getVal('M03_shore_delay')}
+SHIP DELAY: ${getVal('M03_ship_delay')}
+ETB: ${getDT('M03_etb_date', 'M03_etb_time')}
+ETC: ${getDT('M03_etc_date', 'M03_etc_time')}
+${robLines}
+REMARK: ${getVal('M03_remark')}`;
+        }
+        // 3. 去掉每行尾部空格，生成 CRC-32 校验值，追加签名与校验值，复制并发送
+        bodyText = bodyText.split('\n').map(line => line.replace(/\s+$/, '')).join('\n');
+        const bodyCRC = crc32(normalizeForCRC(bodyText));
+        bodyText += `\n\nGenerated by Report Assistant v1.0.1`;
+        bodyText += `\nCRC32: ${bodyCRC}`;
+        const cc = $('ccEmail').value.trim();
+
+
+        // 4. 复制并发送
+        navigator.clipboard.writeText(bodyText).then(() => {
+            showMsg('Data copied to clipboard! Opening email...', false);
+            const mailtoLink = `mailto:${RECIPIENT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}` + (cc ? `&cc=${cc}` : '');
+            window.location.href = mailtoLink;
+        }).catch(() => {
+            showMsg('Failed to copy to clipboard. Please try again.', true);
+        });
+    }
+</script>
+
+</body>
+</html>
